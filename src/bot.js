@@ -158,14 +158,39 @@ export class OwnflayerBot extends EventEmitter {
 
   sendChatPacket(value) {
     const client = this.client;
-    const match = String(client.version || '').match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
-    const major = match ? Number(match[1]) : 0;
-    const minor = match ? Number(match[2]) : 0;
-    const patch = match ? Number(match[3] || 0) : 0;
-    const modernChat = major > 1 || (major === 1 && (minor > 19 || (minor === 19 && patch >= 1)));
+    if (!client) throw new Error('Bot is not connected.');
 
-    if (!modernChat) {
+    const match = String(client.version || '').match(/^(\\d+)\\.(\\d+)(?:\\.(\\d+))?/);
+    if (!match) {
+      throw new Error(`Cannot determine Minecraft protocol version (received: ${client.version ?? 'unknown'}).`);
+    }
+
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    const patch = Number(match[3] || 0);
+    const atLeast = (wantedMinor, wantedPatch = 0) =>
+      major > 1 || (major === 1 && (minor > wantedMinor || (minor === wantedMinor && patch >= wantedPatch)));
+
+    // Since 1.19.1, chat is sent through the signed-chat packet family.
+    if (!atLeast(19, 1)) {
       client.write('chat', { message: value });
+      return;
+    }
+
+    // 1.21.5 changed the unsigned chat packet: acknowledgement bitset was
+    // replaced by a signed checksum byte. Unsigned packets use checksum 0.
+    if (atLeast(21, 5)) {
+      if (value.startsWith('/')) {
+        client.write('chat_command', { command: value.slice(1) });
+      } else {
+        client.write('chat_message', {
+          message: value,
+          timestamp: BigInt(Date.now()),
+          salt: 0n,
+          offset: 0,
+          checksum: 0
+        });
+      }
       return;
     }
 
@@ -175,18 +200,13 @@ export class OwnflayerBot extends EventEmitter {
     };
 
     if (value.startsWith('/')) {
-      const modernCommandPacket = major > 1 || (major === 1 && (minor > 21 || (minor === 21 && patch >= 4)));
-      if (modernCommandPacket) {
-        client.write('chat_command', { command: value.slice(1) });
-      } else {
-        client.write('chat_command', {
-          command: value.slice(1),
-          ...common,
-          argumentSignatures: [],
-          messageCount: 0,
-          acknowledged: Buffer.alloc(3)
-        });
-      }
+      client.write('chat_command', {
+        command: value.slice(1),
+        ...common,
+        argumentSignatures: [],
+        messageCount: 0,
+        acknowledged: Buffer.alloc(3)
+      });
     } else {
       client.write('chat_message', {
         message: value,
