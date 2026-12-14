@@ -160,7 +160,7 @@ export class OwnflayerBot extends EventEmitter {
     const client = this.client;
     if (!client) throw new Error('Bot is not connected.');
 
-    const match = String(client.version || '').match(/^(\\d+)\\.(\\d+)(?:\\.(\\d+))?/);
+    const match = String(client.version || '').match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
     if (!match) {
       throw new Error(`Cannot determine Minecraft protocol version (received: ${client.version ?? 'unknown'}).`);
     }
