@@ -15,7 +15,7 @@ A lightweight Minecraft Java client focused on stable connections and console ch
 
 - Node.js 22+
 - A Minecraft Java Edition account
-- A server that accepts the account and client version
+- Minecraft Java Edition 1.21.x through 26.3 (protocol coverage follows the pinned PrismarineJS protocol/data commits)\n- A server that accepts the account and client version
 
 ## Install
 
@@ -55,4 +55,4 @@ On first Microsoft login, follow the device-code instructions printed by the aut
 
 Ownflayer does not depend on Mineflayer. Version 0.1 uses the maintained `minecraft-protocol` package for packet encoding, encryption, and Microsoft authentication instead of reimplementing the Minecraft wire protocol and account authentication from scratch. Ownflayer owns the bot lifecycle, console interface, event handling, and reconnect policy.
 
-The first release targets Java Edition. Bedrock is not supported.
+The first release targets Java Edition. The protocol dependency and minecraft-data are pinned to upstream development commits containing 26.3 support because the corresponding changes are not yet available in the published npm release. This is intentionally pinned to exact commits for reproducible installs; update both pins together after upstream releases. Bedrock is not supported.
