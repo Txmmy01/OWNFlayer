@@ -20,10 +20,10 @@ for(const version of supportedVersions){
  test(`chat packet schemas match ${version}`,()=>{
   const data=minecraftData(version);
   assert.deepEqual(fields(data,'toServer','chat_message'),newChat
-   ?['message','timestamp','salt','offset','checksum']
+   ?['message','timestamp','salt','signature','offset','acknowledged','checksum']
    :['message','timestamp','salt','signature','offset','acknowledged']);
   assert.deepEqual(fields(data,'toServer','chat_command_signed'),newChat
-   ?['command','timestamp','salt','argumentSignatures','messageCount','checksum']
+   ?['command','timestamp','salt','argumentSignatures','messageCount','acknowledged','checksum']
    :['command','timestamp','salt','argumentSignatures','messageCount','acknowledged']);
   assert.deepEqual(fields(data,'toServer','message_acknowledgement'),['count']);
  });
