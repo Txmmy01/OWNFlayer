@@ -1,4 +1,5 @@
 name: CI
+# Protocol packet schemas are checked against the pinned minecraft-data package.
 on:
   push:
     branches: [main]
