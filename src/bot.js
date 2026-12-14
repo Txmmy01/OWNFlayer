@@ -1,0 +1,196 @@
+import { EventEmitter } from 'node:events';
+import path from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { createClient } from 'minecraft-protocol';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function textFromComponent(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(textFromComponent).join('');
+  if (!value || typeof value !== 'object') return '';
+
+  let result = typeof value.text === 'string' ? value.text : '';
+  if (Array.isArray(value.extra)) result += value.extra.map(textFromComponent).join('');
+  if (Array.isArray(value.with)) result += value.with.map(textFromComponent).join('');
+  return result;
+}
+
+function decodeChat(value) {
+  if (typeof value === 'string') {
+    try {
+      return textFromComponent(JSON.parse(value));
+    } catch {
+      return value;
+    }
+  }
+  return textFromComponent(value);
+}
+
+export class OwnflayerBot extends EventEmitter {
+  constructor(config) {
+    super();
+    this.config = {
+      host: config.host,
+      port: Number(config.port ?? 25565),
+      username: config.username,
+      version: config.version || false,
+      auth: 'microsoft',
+      authCacheDir: config.authCacheDir || '.auth',
+      reconnect: config.reconnect !== false,
+      reconnectMinMs: Number(config.reconnectMinMs ?? 2000),
+      reconnectMaxMs: Number(config.reconnectMaxMs ?? 30000)
+    };
+
+    if (!this.config.host) throw new Error('MC_HOST is required.');
+    if (!this.config.username) throw new Error('MC_USERNAME (Microsoft account email) is required.');
+
+    this.state = 'idle';
+    this.client = null;
+    this.stopping = false;
+    this.reconnectTimer = null;
+    this.reconnectAttempt = 0;
+    this.generation = 0;
+  }
+
+  logStatus(message) {
+    this.emit('status', message);
+  }
+
+  async connect() {
+    if (this.stopping || this.state === 'connecting' || this.state === 'online') return;
+
+    this.state = 'connecting';
+    const generation = ++this.generation;
+    this.logStatus(`Connecting to ${this.config.host}:${this.config.port}...`);
+
+    try {
+      const profilesFolder = path.resolve(this.config.authCacheDir);
+      await mkdir(profilesFolder, { recursive: true });
+      if (this.stopping || generation !== this.generation) return;
+
+      const client = createClient({
+        host: this.config.host,
+        port: this.config.port,
+        username: this.config.username,
+        auth: this.config.auth,
+        profilesFolder,
+        version: this.config.version
+      });
+
+      this.client = client;
+      this.attachClientEvents(client, generation);
+    } catch (error) {
+      this.emit('error', error);
+      this.state = 'offline';
+      this.scheduleReconnect();
+    }
+  }
+
+  attachClientEvents(client, generation) {
+    const isCurrent = () => generation === this.generation && client === this.client;
+
+    client.on('login', () => {
+      if (!isCurrent()) return;
+      this.state = 'online';
+      this.reconnectAttempt = 0;
+      this.logStatus('Logged in successfully.');
+      this.emit('login');
+    });
+
+    client.on('playerJoin', (player) => {
+      if (!isCurrent()) return;
+      this.emit('join', player);
+      this.logStatus('Joined the server.');
+    });
+
+    const onChat = (packet) => {
+      if (!isCurrent()) return;
+      const raw = packet?.formattedMessage ?? packet?.message ?? packet?.content ?? packet;
+      const message = decodeChat(raw);
+      if (message) this.emit('chat', { username: packet?.senderName || packet?.username || 'Server', message, packet });
+    };
+
+    client.on('playerChat', onChat);
+    client.on('systemChat', onChat);
+    client.on('chat', onChat);
+
+    client.on('end', (reason) => {
+      if (!isCurrent()) return;
+      this.client = null;
+      this.state = this.stopping ? 'stopped' : 'offline';
+      this.emit('leave', reason);
+      this.logStatus(`Disconnected${reason ? `: ${String(reason)}` : '.'}`);
+      this.scheduleReconnect();
+    });
+
+    client.on('error', (error) => {
+      if (!isCurrent()) return;
+      this.emit('error', error);
+    });
+
+    client.on('kicked', (reason) => {
+      if (!isCurrent()) return;
+      this.emit('warning', `Kicked: ${decodeChat(reason)}`);
+    });
+  }
+
+  chat(message) {
+    if (this.state !== 'online' || !this.client) {
+      throw new Error('Bot is not connected.');
+    }
+    const value = String(message);
+    if (!value) return;
+    this.client.chat(value);
+  }
+
+  scheduleReconnect() {
+    if (this.stopping || !this.config.reconnect || this.reconnectTimer) return;
+
+    const delay = Math.min(
+      this.config.reconnectMinMs * (2 ** this.reconnectAttempt),
+      this.config.reconnectMaxMs
+    );
+    this.reconnectAttempt += 1;
+    this.logStatus(`Reconnecting in ${Math.round(delay / 1000)}s (attempt ${this.reconnectAttempt})...`);
+
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
+      await this.connect();
+    }, delay);
+    this.reconnectTimer.unref?.();
+  }
+
+  async reconnect() {
+    if (this.stopping) return;
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.generation += 1;
+
+    const oldClient = this.client;
+    this.client = null;
+    this.state = 'offline';
+    if (oldClient) {
+      try { oldClient.end('Manual reconnect'); } catch {}
+    }
+
+    await sleep(250);
+    await this.connect();
+  }
+
+  async stop() {
+    if (this.stopping) return;
+    this.stopping = true;
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.generation += 1;
+
+    const client = this.client;
+    this.client = null;
+    this.state = 'stopped';
+    if (client) {
+      try { client.end('Client shutting down'); } catch {}
+    }
+    this.logStatus('Stopped.');
+  }
+}
