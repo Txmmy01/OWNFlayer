@@ -67,6 +67,6 @@ Messages over 256 characters and messages containing `§` or control characters 
 
 Ownflayer does not depend on Mineflayer. It uses `minecraft-protocol` for packet encoding, encryption, and Microsoft authentication. Ownflayer owns the bot lifecycle, console interface, event handling, chat output, and reconnect policy.
 
-The protocol dependency uses the `@wp2508/minecraft-protocol` 1.69.9 compatibility fork because the official `minecraft-protocol` release does not yet advertise 26.3 support. It is a third-party fork, not an official PrismarineJS release, and handles Microsoft authentication. The data package is the official `minecraft-data` 3.120.0 release. Review the fork source before use. Commit `package-lock.json` before production deployment so transitive dependencies are pinned.
+The protocol and data dependencies use the `@wp2508` compatibility forks (`minecraft-protocol` 1.69.9 and `minecraft-data` 3.111.8) because the official package releases do not yet include all of 26.2/26.3. These are third-party forks, not official PrismarineJS releases, and the protocol fork handles Microsoft authentication. Review their source before use. Commit `package-lock.json` before production deployment so transitive dependencies are pinned.
 
 Chat signing is disabled (`disableChatSigning`), so servers with `enforce-secure-profile=true` will refuse chat messages from this client. Bedrock is not supported.
