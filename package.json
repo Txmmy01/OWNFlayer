@@ -12,10 +12,10 @@
     "check": "node --check src/index.js && node --check src/bot.js && node --check src/console.js && node --test"
   },
   "dependencies": {
-    "minecraft-protocol": "git+https://github.com/PrismarineJS/node-minecraft-protocol.git#refs/pull/1553/head",
-    "minecraft-data": "git+https://github.com/PrismarineJS/minecraft-data.git#refs/pull/1345/head"
+    "minecraft-protocol": "npm:@wp2508/minecraft-protocol@1.69.9",
+    "minecraft-data": "npm:@wp2508/minecraft-data@3.111.8"
   },
   "overrides": {
-    "minecraft-data": "git+https://github.com/PrismarineJS/minecraft-data.git#refs/pull/1345/head"
+    "minecraft-data": "npm:@wp2508/minecraft-data@3.111.8"
   }
 }
