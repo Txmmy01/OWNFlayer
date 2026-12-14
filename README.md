@@ -13,9 +13,10 @@ A lightweight Minecraft Java client focused on stable connections and console ch
 
 ## Requirements
 
-- Node.js 22+
+- Node.js 22–26
 - A Minecraft Java Edition account
-- Minecraft Java Edition 1.21.x through 26.3 (protocol coverage follows the pinned PrismarineJS protocol/data commits)\n- A server that accepts the account and client version
+- Minecraft Java Edition 1.21.x through 26.3 (protocol coverage depends on the pinned protocol/data packages; live-server testing is still required)
+- A server that accepts the account and client version
 
 ## Install
 
@@ -30,15 +31,24 @@ Set these environment variables in Pelican:
 | `MC_HOST` | yes | — | Minecraft server address |
 | `MC_PORT` | no | `25565` | Minecraft server port |
 | `MC_USERNAME` | yes | — | Microsoft account email |
-| `MC_VERSION` | no | auto | Protocol version; auto-detected when unset |
+| `MC_VERSION` | no | auto | Protocol version, e.g. `1.21.4`; auto-detected when unset or `auto` |
 | `AUTH_CACHE_DIR` | no | `.auth` | Persistent directory for Microsoft auth cache |
-| `AUTO_RECONNECT` | no | `true` | Set to `false` to disable reconnect |
+| `AUTO_RECONNECT` | no | `true` | `false`, `0`, `no` or `off` disable reconnect |
 
 Start:
 
 ```bash
 npm start
 ```
+
+Pelican startup command:
+
+```bash
+if [ ! -d node_modules ]; then npm install --omit=dev || exit 1; fi
+node src/index.js
+```
+
+The bot keeps running when the console has no stdin (EOF). Stop it with the panel's stop button (SIGTERM) or `:quit`.
 
 On first Microsoft login, follow the device-code instructions printed by the authentication flow. Keep `.auth/` on persistent storage in Pelican so you do not need to authenticate every restart. Never publish or share this folder.
 
@@ -51,8 +61,12 @@ On first Microsoft login, follow the device-code instructions printed by the aut
 - `:help` — show help.
 - `:quit` — stop the bot.
 
+Messages over 256 characters and messages containing `§` or control characters are refused locally. Vanilla commands with message arguments (`/msg`, `/tell`, `/w`, `/say`, `/me`, `/teammsg`, `/tm`) use the signed-command packet family on 1.20.5+.
+
 ## Notes
 
-Ownflayer does not depend on Mineflayer. Version 0.1 uses the maintained `minecraft-protocol` package for packet encoding, encryption, and Microsoft authentication instead of reimplementing the Minecraft wire protocol and account authentication from scratch. Ownflayer owns the bot lifecycle, console interface, event handling, and reconnect policy.
+Ownflayer does not depend on Mineflayer. It uses `minecraft-protocol` for packet encoding, encryption, and Microsoft authentication. Ownflayer owns the bot lifecycle, console interface, event handling, chat output, and reconnect policy.
 
-The first release targets Java Edition. The protocol dependency and minecraft-data are pinned to the published @wp2508 compatibility forks (minecraft-protocol 1.69.9 and minecraft-data 3.111.8), which advertise Java 26.3 support. These are third-party forks, not official PrismarineJS releases; review/update them together when upstream support is published. Bedrock is not supported.
+The protocol dependency and minecraft-data are pinned to the `@wp2508` forks (`minecraft-protocol` 1.69.9 and `minecraft-data` 3.111.8). These are third-party forks, not official PrismarineJS releases, and they handle Microsoft login tokens. Review their source before use; switch to official packages once they support the target server versions. Commit `package-lock.json` before production deployment so transitive dependencies are pinned.
+
+Chat signing is disabled (`disableChatSigning`), so servers with `enforce-secure-profile=true` will refuse chat messages from this client. Bedrock is not supported.
