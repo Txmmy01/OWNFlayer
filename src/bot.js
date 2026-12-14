@@ -96,7 +96,8 @@ export class OwnflayerBot extends EventEmitter {
         break;
       case 'player_chat': {
         // 1.21 player_chat has no top-level signature field. Count the packet itself.
-        const count=session.tracker.onPlayerChat();
+        const version=parseVersion(client.version);
+        const count=session.tracker.onPlayerChat(Boolean(version&&atLeast(version,19,3)));
         if(count>0){client.write('message_acknowledgement',{count});session.tracker.acknowledge(count);}
         const message=componentToText(packet?.unsignedChatContent,this.translations)
           ||componentToText(packet?.plainMessage??packet?.signedChatContent??packet?.message,this.translations);
