@@ -60,3 +60,24 @@ test('rejects invalid chat before writing',()=>{
  assert.throws(()=>bot.sendChatPacket('bad \u00a7c color'),/rejects/);
  assert.equal(writes.length,0);
 });
+
+
+test('legacy 1.19.1-1.19.2 offsets do not send the 1.19.3 acknowledgement packet',()=>{
+ const tracker=new LastSeenTracker();
+ let result=0;
+ for(let i=0;i<64;i++)result=tracker.onPlayerChat(false);
+ assert.equal(result,0);
+ assert.equal(tracker.pendingAck,0);
+ assert.equal(tracker.pendingOffset,64);
+});
+test('acknowledgement and outgoing offset counters remain independent',()=>{
+ const tracker=new LastSeenTracker();
+ let result=0;
+ for(let i=0;i<64;i++)result=tracker.onPlayerChat(true);
+ assert.equal(result,64);
+ tracker.acknowledge(result);
+ assert.equal(tracker.pendingAck,0);
+ assert.equal(tracker.pendingOffset,64);
+ assert.equal(tracker.takeOffset(),64);
+ assert.equal(tracker.pendingOffset,0);
+});
