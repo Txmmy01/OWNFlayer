@@ -24,7 +24,7 @@ for(const version of ['1.21.5','1.21.11','26.1','26.2','26.3']){
  test(`sends ${version} chat with the new checksum packet layout`,()=>{
   const {bot,writes}=createBot(version);bot.sendChatPacket('hello');
   assert.equal(writes[0].name,'chat_message');
-  assert.deepEqual(Object.keys(writes[0].packet).sort(),['checksum','message','offset','salt','timestamp']);
+  assert.deepEqual(Object.keys(writes[0].packet).sort(),['acknowledged','checksum','message','offset','salt','signature','timestamp']);
   assert.equal(writes[0].packet.checksum,0);
  });
 }
@@ -47,7 +47,7 @@ for(const [version,modern] of [['1.21.4',false],['1.21.5',true],['26.3',true]]){
   assert.equal(writes[0].name,'chat_command_signed');
   assert.equal(writes[0].packet.command,'msg Steve hi');
   assert.deepEqual(Object.keys(writes[0].packet).sort(),modern
-   ?['argumentSignatures','checksum','command','messageCount','salt','timestamp']
+   ?['acknowledged','argumentSignatures','checksum','command','messageCount','salt','timestamp']
    :['acknowledged','argumentSignatures','command','messageCount','salt','timestamp']);
  });
 }
