@@ -45,6 +45,25 @@ for (const version of ['1.21.5', '1.21.11', '26.1', '26.2', '26.3']) {
   });
 }
 
+test('sends signed-command compatibility packet on 1.20.2', () => {
+  const { bot, writes } = createBot('1.20.2');
+  bot.sendChatPacket('/spawn');
+  assert.equal(writes[0].name, 'chat_command');
+  assert.equal(writes[0].packet.command, 'spawn');
+  assert.deepEqual(writes[0].packet.argumentSignatures, []);
+  assert.equal(writes[0].packet.messageCount, 0);
+  assert.equal(writes[0].packet.acknowledged.length, 3);
+});
+
+test('sends compact unsigned command packet from 1.20.5', () => {
+  const { bot, writes } = createBot('1.21.4');
+  bot.sendChatPacket('/spawn');
+  assert.deepEqual(writes[0], {
+    name: 'chat_command',
+    packet: { command: 'spawn' }
+  });
+});
+
 test('sends 1.21.5+ commands without legacy signed fields', () => {
   const { bot, writes } = createBot('26.3');
   bot.sendChatPacket('/spawn');
