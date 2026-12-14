@@ -1,18 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import minecraftData from 'minecraft-data';
-import { atLeast, parseVersion, patchKnownProtocolSchemas } from '../src/protocol.js';
+import { atLeast, parseVersion, normalizeVersion } from '../src/protocol.js';
 
 const supportedVersions=[
  '1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8',
  '1.21.9','1.21.10','1.21.11','26.1','26.2','26.3'
 ];
-await patchKnownProtocolSchemas();
-
-test('patches the stale 1.21.7 chat schema to the verified 1.21.5+ layout',()=>{
- const data=minecraftData('1.21.7');
- assert.ok(fields(data,'toServer','chat_message').includes('checksum'));
- assert.ok(fields(data,'toServer','chat_command_signed').includes('checksum'));
+test('normalizes 1.21.7 to the protocol-equivalent 1.21.8 schema',()=>{
+ assert.equal(normalizeVersion('1.21.7'),'1.21.8');
+ assert.equal(normalizeVersion('1.21.8'),'1.21.8');
+ assert.equal(normalizeVersion(false),false);
 });
 
 function fields(data,direction,packet){
