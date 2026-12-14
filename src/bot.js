@@ -175,13 +175,18 @@ export class OwnflayerBot extends EventEmitter {
     };
 
     if (value.startsWith('/')) {
-      client.write('chat_command', {
-        command: value.slice(1),
-        ...common,
-        argumentSignatures: [],
-        messageCount: 0,
-        acknowledged: Buffer.alloc(3)
-      });
+      const modernCommandPacket = major > 1 || (major === 1 && (minor > 21 || (minor === 21 && patch >= 4)));
+      if (modernCommandPacket) {
+        client.write('chat_command', { command: value.slice(1) });
+      } else {
+        client.write('chat_command', {
+          command: value.slice(1),
+          ...common,
+          argumentSignatures: [],
+          messageCount: 0,
+          acknowledged: Buffer.alloc(3)
+        });
+      }
     } else {
       client.write('chat_message', {
         message: value,
