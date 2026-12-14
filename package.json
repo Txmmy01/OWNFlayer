@@ -1,0 +1,17 @@
+{
+  "name": "ownflayer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A lightweight Minecraft Java client focused on stable connections and console chat.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --check src/bot.js && node --check src/console.js"
+  },
+  "dependencies": {
+    "minecraft-protocol": "^1.68.0"
+  }
+}
