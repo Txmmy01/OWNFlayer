@@ -12,9 +12,9 @@
     "check": "node --check src/index.js && node --check src/bot.js && node --check src/console.js && node --test"
   },
   "dependencies": {
-    "minecraft-protocol": "github:suisarbre/node-minecraft-protocol#3473413d32ee09af55aa77579000391be3bb9753"
+    "minecraft-protocol": "https://codeload.github.com/suisarbre/node-minecraft-protocol/tar.gz/3473413d32ee09af55aa77579000391be3bb9753"
   },
   "overrides": {
-    "minecraft-data": "github:suisarbre/minecraft-data#312f3cada17a7d9e2e1a1834fe26f17296163096"
+    "minecraft-data": "https://codeload.github.com/suisarbre/minecraft-data/tar.gz/312f3cada17a7d9e2e1a1834fe26f17296163096"
   }
 }
