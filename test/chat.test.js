@@ -21,26 +21,32 @@ test('sends legacy chat packet before 1.19.1', () => {
   assert.deepEqual(writes[0].packet, { message: 'hello' });
 });
 
-test('sends unsigned chat packet with acknowledgement fields on 1.21.4', () => {
+test('sends 1.19.1-1.21.4 chat with acknowledgement fields', () => {
   const { bot, writes } = createBot('1.21.4');
   bot.sendChatPacket('hello');
   assert.equal(writes[0].name, 'chat_message');
   assert.equal(writes[0].packet.message, 'hello');
+  assert.equal(writes[0].packet.signature, null);
   assert.equal(writes[0].packet.offset, 0);
   assert.equal(writes[0].packet.acknowledged.length, 3);
+  assert.equal('checksum' in writes[0].packet, false);
 });
 
-test('sends 1.21.5+ chat packet with checksum instead of acknowledgement bitset', () => {
-  const { bot, writes } = createBot('1.21.5');
-  bot.sendChatPacket('hello');
-  assert.equal(writes[0].name, 'chat_message');
-  assert.equal(writes[0].packet.checksum, 0);
-  assert.equal('acknowledged' in writes[0].packet, false);
-  assert.equal('signature' in writes[0].packet, false);
-});
+for (const version of ['1.21.5', '1.21.11', '26.1', '26.2', '26.3']) {
+  test(`sends ${version} chat with acknowledgement and checksum`, () => {
+    const { bot, writes } = createBot(version);
+    bot.sendChatPacket('hello');
+    assert.equal(writes[0].name, 'chat_message');
+    assert.equal(writes[0].packet.message, 'hello');
+    assert.equal(writes[0].packet.signature, null);
+    assert.equal(writes[0].packet.offset, 0);
+    assert.equal(writes[0].packet.acknowledged.length, 3);
+    assert.equal(writes[0].packet.checksum, 0);
+  });
+}
 
 test('sends 1.21.5+ commands without legacy signed fields', () => {
-  const { bot, writes } = createBot('1.21.5');
+  const { bot, writes } = createBot('26.3');
   bot.sendChatPacket('/spawn');
   assert.deepEqual(writes[0], {
     name: 'chat_command',
