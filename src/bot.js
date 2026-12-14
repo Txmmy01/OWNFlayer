@@ -78,7 +78,8 @@ export class OwnflayerBot extends EventEmitter {
         username: this.config.username,
         auth: this.config.auth,
         profilesFolder,
-        version: this.config.version
+        version: this.config.version,
+        disableChatSigning: true
       });
 
       this.client = client;
@@ -152,7 +153,44 @@ export class OwnflayerBot extends EventEmitter {
 
     const value = String(message).trim();
     if (!value) return;
-    this.client.chat(value);
+    this.sendChatPacket(value);
+  }
+
+  sendChatPacket(value) {
+    const client = this.client;
+    const match = String(client.version || '').match(/^(\\d+)\\.(\\d+)(?:\\.(\\d+))?/);
+    const major = match ? Number(match[1]) : 0;
+    const minor = match ? Number(match[2]) : 0;
+    const patch = match ? Number(match[3] || 0) : 0;
+    const modernChat = major > 1 || (major === 1 && (minor > 19 || (minor === 19 && patch >= 0)));
+
+    if (!modernChat) {
+      client.write('chat', { message: value });
+      return;
+    }
+
+    const common = {
+      timestamp: BigInt(Date.now()),
+      salt: 0n
+    };
+
+    if (value.startsWith('/')) {
+      client.write('chat_command', {
+        command: value.slice(1),
+        ...common,
+        argumentSignatures: [],
+        messageCount: 0,
+        acknowledged: Buffer.alloc(3)
+      });
+    } else {
+      client.write('chat_message', {
+        message: value,
+        ...common,
+        signature: undefined,
+        offset: 0,
+        acknowledged: Buffer.alloc(3)
+      });
+    }
   }
 
   scheduleReconnect() {
