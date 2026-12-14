@@ -5,7 +5,7 @@
   "description": "A lightweight Minecraft Java client focused on stable connections and console chat.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22 <27"
   },
   "scripts": {
     "start": "node src/index.js",
