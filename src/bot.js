@@ -171,51 +171,42 @@ export class OwnflayerBot extends EventEmitter {
     const atLeast = (wantedMinor, wantedPatch = 0) =>
       major > 1 || (major === 1 && (minor > wantedMinor || (minor === wantedMinor && patch >= wantedPatch)));
 
-    // Since 1.19.1, chat is sent through the signed-chat packet family.
     if (!atLeast(19, 1)) {
       client.write('chat', { message: value });
       return;
     }
 
-    // 1.21.5 changed the unsigned chat packet: acknowledgement bitset was
-    // replaced by a signed checksum byte. Unsigned packets use checksum 0.
-    if (atLeast(21, 5)) {
-      if (value.startsWith('/')) {
-        client.write('chat_command', { command: value.slice(1) });
+    // Since 1.19.1, unsigned chat still uses the signed-chat packet family.
+    // 1.21.5+ appends a checksum byte; the 3-byte acknowledgement field remains.
+    const chatPacket = {
+      message: value,
+      timestamp: BigInt(Date.now()),
+      salt: 0n,
+      signature: null,
+      offset: 0,
+      acknowledged: Buffer.alloc(3)
+    };
+
+    if (atLeast(21, 5)) chatPacket.checksum = 0;
+
+    if (value.startsWith('/')) {
+      const command = value.slice(1);
+      if (atLeast(21, 5)) {
+        client.write('chat_command', { command });
       } else {
-        client.write('chat_message', {
-          message: value,
-          timestamp: BigInt(Date.now()),
-          salt: 0n,
-          offset: 0,
-          checksum: 0
+        client.write('chat_command', {
+          command,
+          timestamp: chatPacket.timestamp,
+          salt: chatPacket.salt,
+          argumentSignatures: [],
+          messageCount: 0,
+          acknowledged: Buffer.alloc(3)
         });
       }
       return;
     }
 
-    const common = {
-      timestamp: BigInt(Date.now()),
-      salt: 0n
-    };
-
-    if (value.startsWith('/')) {
-      client.write('chat_command', {
-        command: value.slice(1),
-        ...common,
-        argumentSignatures: [],
-        messageCount: 0,
-        acknowledged: Buffer.alloc(3)
-      });
-    } else {
-      client.write('chat_message', {
-        message: value,
-        ...common,
-        signature: undefined,
-        offset: 0,
-        acknowledged: Buffer.alloc(3)
-      });
-    }
+    client.write('chat_message', chatPacket);
   }
 
   scheduleReconnect() {
