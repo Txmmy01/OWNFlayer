@@ -1,26 +1,22 @@
 import { OwnflayerBot } from './bot.js';
 import { startConsole } from './console.js';
+import { loadConfig } from './config.js';
 
-const bot = new OwnflayerBot({
-  host: process.env.MC_HOST,
-  port: process.env.MC_PORT || 25565,
-  username: process.env.MC_USERNAME,
-  version: process.env.MC_VERSION || false,
-  authCacheDir: process.env.AUTH_CACHE_DIR || '.auth',
-  reconnect: process.env.AUTO_RECONNECT !== 'false'
-});
-
-let shuttingDown = false;
-async function shutdown(signal) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  console.log(`[Ownflayer] Received ${signal}; shutting down...`);
-  await bot.stop();
-  process.exitCode = 0;
+let bot;
+try { bot=new OwnflayerBot(loadConfig()); }
+catch(error){console.error(`[Ownflayer] Invalid configuration: ${error.message}`);process.exit(1);}
+const rl=startConsole(bot);
+let shuttingDown=false;
+async function shutdown(signal,code=0){
+ if(shuttingDown)return;shuttingDown=true;
+ console.log(`[Ownflayer] Received ${signal}; shutting down...`);
+ try{await bot.stop();rl.close();}
+ catch(error){console.error('[Ownflayer] Error during shutdown:',error);}
+ process.exitCode=code;
+ setTimeout(()=>process.exit(code),2000).unref();
 }
-
-process.once('SIGINT', () => void shutdown('SIGINT'));
-process.once('SIGTERM', () => void shutdown('SIGTERM'));
-
-startConsole(bot);
+process.once('SIGINT',()=>void shutdown('SIGINT'));
+process.once('SIGTERM',()=>void shutdown('SIGTERM'));
+process.on('unhandledRejection',reason=>console.error('[Ownflayer] Unhandled rejection:',reason));
+process.on('uncaughtException',error=>{console.error('[Ownflayer] Uncaught exception:',error);void shutdown('uncaughtException',1);});
 await bot.connect();

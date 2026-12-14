@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/bot.js && node --check src/console.js && node --test"
+    "check": "node scripts/check.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "minecraft-protocol": "npm:@wp2508/minecraft-protocol@1.69.9",

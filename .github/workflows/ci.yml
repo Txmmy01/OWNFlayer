@@ -1,15 +1,15 @@
 name: CI
-
+# Protocol packet schemas are checked against the pinned minecraft-data package.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-
 jobs:
   check:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node-version: [22, 23, 24, 25, 26]
     steps:
