@@ -191,7 +191,8 @@ export class OwnflayerBot extends EventEmitter {
 
     if (value.startsWith('/')) {
       const command = value.slice(1);
-      if (atLeast(21, 5)) {
+      // Since 1.20.5, unsigned commands use the compact chat_command packet.
+      if (atLeast(20, 5)) {
         client.write('chat_command', { command });
       } else {
         client.write('chat_command', {
