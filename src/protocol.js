@@ -53,3 +53,30 @@ export function validateOutgoing(text,version){
 }
 const SIGNABLE_COMMANDS=new Set(['msg','tell','w','say','me','teammsg','tm']);
 export function isSignableCommand(command){const first=command.trim().split(/\s+/,1)[0].toLowerCase().replace(/^minecraft:/,'');return SIGNABLE_COMMANDS.has(first);}
+
+
+// @wp2508/minecraft-data 3.111.8 has a stale 1.21.7 chat schema. Mojang's
+// 1.21.7 client packet classes include the 1.21.5+ checksum, as does 1.21.8.
+// Patch only these two serverbound packet definitions before minecraft-protocol
+// builds its serializer; 1.21.7 and 1.21.8 share protocol ID 772.
+let schemaPatchPromise;
+export function patchKnownProtocolSchemas() {
+ if(schemaPatchPromise)return schemaPatchPromise;
+ schemaPatchPromise=(async()=>{
+  const mod=await import('minecraft-data');
+  const getData=mod.default??mod;
+  const oldData=getData('1.21.7');
+  const newData=getData('1.21.8');
+  const oldTypes=oldData?.protocol?.play?.toServer?.types;
+  const newTypes=newData?.protocol?.play?.toServer?.types;
+  if(!oldTypes||!newTypes)throw new Error('Cannot patch Minecraft 1.21.7 chat schema: protocol data is missing.');
+  for(const name of ['chat_message','chat_command_signed']){
+   const target=oldTypes[`packet_${name}`];
+   const source=newTypes[`packet_${name}`];
+   if(!Array.isArray(target)||!Array.isArray(source))throw new Error(`Cannot patch Minecraft 1.21.7 packet ${name}: schema is missing.`);
+   const hasChecksum=target[0]==='container'&&target[1].some(field=>field.name==='checksum');
+   if(!hasChecksum)oldTypes[`packet_${name}`]=source;
+  }
+ })();
+ return schemaPatchPromise;
+}
