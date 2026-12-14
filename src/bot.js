@@ -150,9 +150,8 @@ export class OwnflayerBot extends EventEmitter {
         client.write('chat_command',{command,timestamp,salt:0n,argumentSignatures:[],messageCount:offset,acknowledged:Buffer.alloc(3)});
         tracker?.takeOffset();
       } else if(isSignableCommand(command)) {
-        const packet={command,timestamp,salt:0n,argumentSignatures:[],messageCount:offset};
+        const packet={command,timestamp,salt:0n,argumentSignatures:[],messageCount:offset,acknowledged:Buffer.alloc(3)};
         if(atLeast(version,21,5))packet.checksum=0;
-        else packet.acknowledged=Buffer.alloc(3);
         client.write('chat_command_signed',packet);tracker?.takeOffset();
       } else {
         // Unsigned chat_command carries no acknowledgement fields; keep pendingOffset.
@@ -160,9 +159,8 @@ export class OwnflayerBot extends EventEmitter {
       }
       return;
     }
-    const packet={message:value,timestamp,salt:0n,offset};
+    const packet={message:value,timestamp,salt:0n,signature:null,offset,acknowledged:Buffer.alloc(3)};
     if(atLeast(version,21,5))packet.checksum=0;
-    else {packet.signature=null;packet.acknowledged=Buffer.alloc(3);}
     client.write('chat_message',packet);tracker?.takeOffset();
   }
   scheduleReconnect() {
