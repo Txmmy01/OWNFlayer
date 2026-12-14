@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
 import { mkdir } from 'node:fs/promises';
-import { atLeast, componentToText, isSignableCommand, parseVersion, validateOutgoing } from './protocol.js';
+import { atLeast, componentToText, isSignableCommand, parseVersion, validateOutgoing, patchKnownProtocolSchemas } from './protocol.js';
 import { LastSeenTracker } from './last-seen.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -41,6 +41,8 @@ export class OwnflayerBot extends EventEmitter {
       const profilesFolder=path.resolve(this.config.authCacheDir);
       await mkdir(profilesFolder,{recursive:true,mode:0o700});
       if(stale()) return;
+      await patchKnownProtocolSchemas();
+      if(stale())return;
       const createClient=this.config.createClient ?? await loadCreateClient();
       if(stale()) return;
       const client=createClient({
