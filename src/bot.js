@@ -44,6 +44,9 @@ export class OwnflayerBot extends EventEmitter {
 
     if (!this.config.host) throw new Error('MC_HOST is required.');
     if (!this.config.username) throw new Error('MC_USERNAME (Microsoft account email) is required.');
+    if (!Number.isInteger(this.config.port) || this.config.port < 1 || this.config.port > 65535) {
+      throw new Error('MC_PORT must be a valid TCP port (1-65535).');
+    }
 
     this.state = 'idle';
     this.client = null;
@@ -81,6 +84,7 @@ export class OwnflayerBot extends EventEmitter {
       this.client = client;
       this.attachClientEvents(client, generation);
     } catch (error) {
+      if (generation !== this.generation) return;
       this.emit('error', error);
       this.state = 'offline';
       this.scheduleReconnect();
@@ -95,25 +99,31 @@ export class OwnflayerBot extends EventEmitter {
       this.state = 'online';
       this.reconnectAttempt = 0;
       this.logStatus('Logged in successfully.');
-      this.emit('login');
+      this.emit('join');
     });
 
-    client.on('playerJoin', (player) => {
-      if (!isCurrent()) return;
-      this.emit('join', player);
-      this.logStatus('Joined the server.');
-    });
+    // Read packet metadata instead of relying on version-specific event names.
+    // The packet event is emitted once for each decoded Minecraft packet.
+    client.on('packet', (packet, metadata) => {
+      if (!isCurrent() || !/chat/i.test(metadata?.name || '')) return;
 
-    const onChat = (packet) => {
-      if (!isCurrent()) return;
-      const raw = packet?.formattedMessage ?? packet?.message ?? packet?.content ?? packet;
+      const raw = packet?.formattedMessage
+        ?? packet?.content
+        ?? packet?.message
+        ?? packet?.plainMessage
+        ?? packet?.unsignedChatContent;
+
       const message = decodeChat(raw);
-      if (message) this.emit('chat', { username: packet?.senderName || packet?.username || 'Server', message, packet });
-    };
+      if (!message) return;
 
-    client.on('playerChat', onChat);
-    client.on('systemChat', onChat);
-    client.on('chat', onChat);
+      const sender = packet?.senderName ?? packet?.username ?? 'Server';
+      this.emit('chat', {
+        username: decodeChat(sender) || 'Server',
+        message,
+        packetName: metadata.name,
+        packet
+      });
+    });
 
     client.on('end', (reason) => {
       if (!isCurrent()) return;
@@ -139,7 +149,8 @@ export class OwnflayerBot extends EventEmitter {
     if (this.state !== 'online' || !this.client) {
       throw new Error('Bot is not connected.');
     }
-    const value = String(message);
+
+    const value = String(message).trim();
     if (!value) return;
     this.client.chat(value);
   }
