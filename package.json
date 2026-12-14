@@ -4,7 +4,9 @@
   "private": true,
   "description": "A lightweight Minecraft Java client focused on stable connections and console chat.",
   "type": "module",
-  "engines": { "node": ">=22 <27" },
+  "engines": {
+    "node": ">=22 <27"
+  },
   "scripts": {
     "start": "node src/index.js",
     "check": "node scripts/check.mjs",
@@ -12,7 +14,9 @@
   },
   "dependencies": {
     "minecraft-protocol": "npm:@wp2508/minecraft-protocol@1.69.9",
-    "minecraft-data": "npm:@wp2508/minecraft-data@3.111.8"
+    "minecraft-data": "3.120.0"
   },
-  "overrides": { "minecraft-data": "npm:@wp2508/minecraft-data@3.111.8" }
+  "overrides": {
+    "minecraft-data": "3.120.0"
+  }
 }
