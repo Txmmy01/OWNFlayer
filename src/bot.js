@@ -162,7 +162,7 @@ export class OwnflayerBot extends EventEmitter {
     const major = match ? Number(match[1]) : 0;
     const minor = match ? Number(match[2]) : 0;
     const patch = match ? Number(match[3] || 0) : 0;
-    const modernChat = major > 1 || (major === 1 && (minor > 19 || (minor === 19 && patch >= 0)));
+    const modernChat = major > 1 || (major === 1 && (minor > 19 || (minor === 19 && patch >= 1)));
 
     if (!modernChat) {
       client.write('chat', { message: value });
