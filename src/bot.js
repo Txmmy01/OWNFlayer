@@ -158,7 +158,7 @@ export class OwnflayerBot extends EventEmitter {
 
   sendChatPacket(value) {
     const client = this.client;
-    const match = String(client.version || '').match(/^(\\d+)\\.(\\d+)(?:\\.(\\d+))?/);
+    const match = String(client.version || '').match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
     const major = match ? Number(match[1]) : 0;
     const minor = match ? Number(match[2]) : 0;
     const patch = match ? Number(match[3] || 0) : 0;
